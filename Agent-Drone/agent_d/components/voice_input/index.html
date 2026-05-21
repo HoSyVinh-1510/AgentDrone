@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Manrope', 'Segoe UI', sans-serif;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .vc-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 12px 12px 12px;
+    width: 100%;
+  }
+
+  /* ── Top row ── */
+  .vc-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .vc-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #5e7084;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .lang-select {
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid #d8e4e8;
+    border-radius: 8px;
+    padding: 5px 10px;
+    color: #335066;
+    background: #f7fbff;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .lang-select:focus { border-color: #1d8cf8; }
+
+  /* ── Mic button ── */
+  .mic-btn {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(145deg, #1d8cf8, #0a56b5);
+    box-shadow: 0 6px 28px rgba(29, 140, 248, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    outline: none;
+    flex-shrink: 0;
+  }
+  .mic-btn:hover { transform: scale(1.07); }
+  .mic-btn:active { transform: scale(0.95); }
+
+  .mic-btn.listening {
+    background: linear-gradient(145deg, #f5365c, #b0162e);
+    box-shadow: 0 6px 28px rgba(245, 54, 92, 0.55);
+  }
+
+  /* Pulse ring */
+  .mic-btn.listening::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 3px solid rgba(245, 54, 92, 0.5);
+    animation: ring-pulse 1.4s ease-out infinite;
+  }
+  .mic-btn.listening::after {
+    content: '';
+    position: absolute;
+    inset: -18px;
+    border-radius: 50%;
+    border: 2px solid rgba(245, 54, 92, 0.25);
+    animation: ring-pulse 1.4s ease-out 0.4s infinite;
+  }
+
+  @keyframes ring-pulse {
+    0%   { opacity: 1;  transform: scale(1); }
+    100% { opacity: 0;  transform: scale(1.4); }
+  }
+
+  /* ── Status text ── */
+  .vc-status {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #5e7084;
+    text-align: center;
+    min-height: 18px;
+    transition: color 0.2s;
+  }
+  .vc-status.listening-st { color: #f5365c; }
+  .vc-status.done-st      { color: #2dce89; }
+  .vc-status.error-st     { color: #fb6340; }
+
+  /* ── Waveform bars (animated while listening) ── */
+  .waveform {
+    display: none;
+    align-items: flex-end;
+    gap: 4px;
+    height: 32px;
+  }
+  .waveform.active { display: flex; }
+  .waveform .bar {
+    width: 4px;
+    border-radius: 2px;
+    background: #f5365c;
+    animation: wave 0.8s ease-in-out infinite alternate;
+  }
+  .waveform .bar:nth-child(2) { animation-delay: 0.1s; height: 18px; }
+  .waveform .bar:nth-child(3) { animation-delay: 0.2s; height: 28px; }
+  .waveform .bar:nth-child(4) { animation-delay: 0.3s; height: 14px; }
+  .waveform .bar:nth-child(5) { animation-delay: 0.15s; height: 24px; }
+  .waveform .bar:nth-child(6) { animation-delay: 0.25s; height: 10px; }
+  .waveform .bar:nth-child(7) { animation-delay: 0.05s; height: 20px; }
+  @keyframes wave {
+    0%   { transform: scaleY(0.4); opacity: 0.7; }
+    100% { transform: scaleY(1.0); opacity: 1; }
+  }
+
+  /* ── Transcript box ── */
+  .transcript-box {
+    display: none;
+    width: 100%;
+    background: #f7fbff;
+    border: 1.5px solid #d0e6f5;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 1rem;
+    color: #1d2f45;
+    line-height: 1.6;
+    min-height: 52px;
+    word-break: break-word;
+  }
+  .transcript-box.visible { display: block; }
+  .interim-text { color: #9ab0c2; font-style: italic; }
+  .final-text   { color: #1d2f45; font-weight: 700; }
+
+  /* ── Action buttons ── */
+  .action-row {
+    display: none;
+    gap: 8px;
+    width: 100%;
+  }
+  .action-row.visible { display: flex; }
+
+  .btn-send {
+    flex: 1;
+    padding: 10px 0;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2dce89, #1aaa68);
+    color: white;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    box-shadow: 0 3px 12px rgba(45, 206, 137, 0.35);
+  }
+  .btn-send:hover   { opacity: 0.9; transform: translateY(-1px); }
+  .btn-send:active  { transform: translateY(0); }
+
+  .btn-clear {
+    padding: 10px 16px;
+    border: 1.5px solid #d8e4e8;
+    border-radius: 10px;
+    background: white;
+    color: #5e7084;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-clear:hover { background: #f0f4f6; }
+
+  /* ── Not supported banner ── */
+  .not-supported {
+    width: 100%;
+    background: #fff3ed;
+    border: 1.5px solid #fbbf9a;
+    border-radius: 12px;
+    padding: 14px;
+    color: #c05621;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="vc-wrap" id="vcWrap">
+  <div class="vc-top-row">
+    <span class="vc-label">🎙️ Điều khiển giọng nói</span>
+    <select class="lang-select" id="langSelect">
+      <option value="vi-VN">🇻🇳 Tiếng Việt</option>
+      <option value="en-US">🇺🇸 English</option>
+    </select>
+  </div>
+
+  <button class="mic-btn" id="micBtn" title="Nhấn để bắt đầu nói">🎙️</button>
+
+  <div class="waveform" id="waveform">
+    <div class="bar" style="height:12px"></div>
+    <div class="bar" style="height:18px"></div>
+    <div class="bar" style="height:28px"></div>
+    <div class="bar" style="height:14px"></div>
+    <div class="bar" style="height:24px"></div>
+    <div class="bar" style="height:10px"></div>
+    <div class="bar" style="height:20px"></div>
+  </div>
+
+  <div class="vc-status" id="vcStatus">Nhấn mic để ra lệnh bằng giọng nói</div>
+
+  <div class="transcript-box" id="transcriptBox">
+    <span class="interim-text" id="interimText"></span>
+    <span class="final-text"   id="finalText"></span>
+  </div>
+
+  <div class="action-row" id="actionRow">
+    <button class="btn-send"  id="sendBtn">✅ Gửi lệnh này cho Drone</button>
+    <button class="btn-clear" id="clearBtn">✕ Xoá</button>
+  </div>
+</div>
+
+<script>
+// ── Streamlit component protocol ──────────────────────────
+(function () {
+  "use strict";
+
+  const STREAMLIT_ORIGIN = "*"; // Streamlit allows wildcard for local dev
+
+  function sendToStreamlit(type, payload) {
+    window.parent.postMessage(
+      Object.assign({ isStreamlitMessage: true, type }, payload),
+      STREAMLIT_ORIGIN
+    );
+  }
+
+  function setComponentValue(value) {
+    sendToStreamlit("streamlit:setComponentValue", { value, dataType: "json" });
+  }
+
+  function setFrameHeight() {
+    const h = document.getElementById("vcWrap").scrollHeight + 24;
+    sendToStreamlit("streamlit:setFrameHeight", { height: h });
+  }
+
+  // Signal ready to Streamlit
+  function signalReady() {
+    sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+    setFrameHeight();
+  }
+
+  // ── DOM refs ─────────────────────────────────────────────
+  const micBtn       = document.getElementById("micBtn");
+  const langSelect   = document.getElementById("langSelect");
+  const vcStatus     = document.getElementById("vcStatus");
+  const waveform     = document.getElementById("waveform");
+  const transcriptBox = document.getElementById("transcriptBox");
+  const interimText  = document.getElementById("interimText");
+  const finalText    = document.getElementById("finalText");
+  const actionRow    = document.getElementById("actionRow");
+  const sendBtn      = document.getElementById("sendBtn");
+  const clearBtn     = document.getElementById("clearBtn");
+
+  // ── Check browser support ────────────────────────────────
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    document.getElementById("vcWrap").innerHTML = `
+      <div class="not-supported">
+        ⚠️ Trình duyệt không hỗ trợ Web Speech API.<br>
+        Vui lòng sử dụng <strong>Google Chrome</strong> hoặc <strong>Microsoft Edge</strong> phiên bản mới nhất.
+      </div>`;
+    signalReady();
+    return;
+  }
+
+  // ── Speech recognition setup ─────────────────────────────
+  const recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  let isListening = false;
+  let accumulatedFinal = "";
+
+  function setStatus(text, cls) {
+    vcStatus.textContent = text;
+    vcStatus.className = "vc-status" + (cls ? " " + cls : "");
+  }
+
+  function startListening() {
+    accumulatedFinal = "";
+    interimText.textContent = "";
+    finalText.textContent = "";
+    transcriptBox.classList.remove("visible");
+    actionRow.classList.remove("visible");
+
+    recognition.lang = langSelect.value;
+    recognition.start();
+  }
+
+  function stopListening() {
+    if (isListening) recognition.stop();
+  }
+
+  micBtn.addEventListener("click", () => {
+    if (isListening) stopListening();
+    else startListening();
+  });
+
+  recognition.onstart = () => {
+    isListening = true;
+    micBtn.classList.add("listening");
+    micBtn.textContent = "⏹️";
+    waveform.classList.add("active");
+    setStatus("🔴 Đang nghe... Hãy nói lệnh điều khiển", "listening-st");
+    setFrameHeight();
+  };
+
+  recognition.onresult = (event) => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) accumulatedFinal += t + " ";
+      else interim += t;
+    }
+    interimText.textContent = interim;
+    finalText.textContent = accumulatedFinal;
+
+    if (accumulatedFinal || interim) {
+      transcriptBox.classList.add("visible");
+    }
+    setFrameHeight();
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    micBtn.classList.remove("listening");
+    micBtn.textContent = "🎙️";
+    waveform.classList.remove("active");
+
+    if (accumulatedFinal.trim()) {
+      setStatus("✅ Nhận dạng xong — nhấn Gửi hoặc mic để nói lại", "done-st");
+      interimText.textContent = "";
+      finalText.textContent = accumulatedFinal.trim();
+      transcriptBox.classList.add("visible");
+      actionRow.classList.add("visible");
+    } else {
+      setStatus("Nhấn mic để ra lệnh bằng giọng nói");
+    }
+    setFrameHeight();
+  };
+
+  recognition.onerror = (event) => {
+    isListening = false;
+    micBtn.classList.remove("listening");
+    micBtn.textContent = "🎙️";
+    waveform.classList.remove("active");
+
+    const MSGS = {
+      "not-allowed" : "⚠️ Vui lòng cho phép truy cập microphone trong trình duyệt",
+      "no-speech"   : "💬 Không nghe thấy gì. Hãy thử lại!",
+      "network"     : "🌐 Lỗi mạng khi nhận dạng giọng nói",
+      "audio-capture": "🎤 Không tìm thấy microphone",
+    };
+    setStatus(MSGS[event.error] || "Lỗi nhận dạng: " + event.error, "error-st");
+    setFrameHeight();
+  };
+
+  // ── Send command ─────────────────────────────────────────
+  sendBtn.addEventListener("click", () => {
+    const cmd = accumulatedFinal.trim();
+    if (!cmd) return;
+
+    setComponentValue(cmd);
+    setStatus("📤 Đã gửi lệnh cho Drone!", "done-st");
+    actionRow.classList.remove("visible");
+    transcriptBox.classList.remove("visible");
+    accumulatedFinal = "";
+    interimText.textContent = "";
+    finalText.textContent = "";
+    setFrameHeight();
+  });
+
+  // ── Clear ────────────────────────────────────────────────
+  clearBtn.addEventListener("click", () => {
+    accumulatedFinal = "";
+    interimText.textContent = "";
+    finalText.textContent = "";
+    transcriptBox.classList.remove("visible");
+    actionRow.classList.remove("visible");
+    setStatus("Nhấn mic để ra lệnh bằng giọng nói");
+    setComponentValue(null);
+    setFrameHeight();
+  });
+
+  // ── Listen for Streamlit render event (args from Python) ─
+  window.addEventListener("message", (event) => {
+    if (event.data.type === "streamlit:render") {
+      setFrameHeight();
+    }
+  });
+
+  // ── Init ─────────────────────────────────────────────────
+  window.addEventListener("load", () => {
+    signalReady();
+  });
+})();
+</script>
+</body>
+</html>

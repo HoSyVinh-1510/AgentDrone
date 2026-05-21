@@ -1,0 +1,10 @@
+pyautogen
+mavsdk
+openai
+python-dotenv
+openai-whisper
+sounddevice
+torch
+docker
+FLAML
+streamlit

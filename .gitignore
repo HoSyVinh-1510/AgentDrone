@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+venv/
+# Python envs and build artifacts
+venv/
+.venv/
+ENV/
+env/
+drone_env/
+Agent-Drone/drone_env/
+InitialAgent-D/pulseaudio-8.0/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+# Misc
+.DS_Store
+.cache/
+.codex
+.ipynb_checkpoints/
