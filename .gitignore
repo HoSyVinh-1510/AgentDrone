@@ -19,3 +19,13 @@ build/
 .cache/
 .codex
 .ipynb_checkpoints/
+venv/
+.venv/
+drone_env/
+Agent-Drone/drone_env/
+InitialAgent-D/pulseaudio-8.0/
+__pycache__/
+*.py[cod]
+.DS_Store
+.cache/
+.codex
